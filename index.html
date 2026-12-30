@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>公司會議室預約系統｜Google 登入</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      font-family: Arial, "Noto Sans TC", sans-serif;
+      background: #f5f7fa;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+      color: #243247;
+    }
+    .box {
+      background: white;
+      padding: 40px 28px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 3px 18px #20304012;
+      width: min(360px, calc(100% - 56px));
+    }
+    h2 { margin-top: 0; }
+    p { color: #718096; line-height: 1.7; }
+    #status { margin-top: 18px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>會議室預約系統</h2>
+    <p>請使用已取得授權的 Google 帳號登入。</p>
+    <div id="googleButton"></div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const CLIENT_ID =
+      '452242264274-43gh07mq5od78rkck4snlvo67cp4rv0s.apps.googleusercontent.com';
+
+    const APP_URL =
+      'https://script.google.com/macros/s/AKfycbxqA2k0DP_qBMKyjMwVnLIfS1fV_jcO0eedrs1xXa0BqFF_HWj22hR3o0uW_2H826f8jQ/exec';
+
+    function makeNonce() {
+      const bytes = new Uint8Array(32);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function handleCredential(response) {
+      if (!response.credential) {
+        document.getElementById('status').textContent = '登入失敗，請重試。';
+        return;
+      }
+
+      document.getElementById('status').textContent = '正在驗證帳號…';
+
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = APP_URL;
+
+      const fields = {
+        credential: response.credential,
+        nonce: nonce
+      };
+
+      Object.entries(fields).forEach(([name, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+      });
+
+      document.body.appendChild(form);
+      form.submit();
+    }
+
+    const nonce = makeNonce();
+
+    window.onload = function () {
+      google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        callback: handleCredential,
+        nonce: nonce,
+        auto_select: false
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById('googleButton'),
+        { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: 260 }
+      );
+    };
+  </script>
+</body>
+</html>
